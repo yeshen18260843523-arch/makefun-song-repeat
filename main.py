@@ -1,41 +1,54 @@
-#!/usr/bin/env python3
-"""Song-on-repeat entry: one track, years of replays, one drum fill."""
+"""Umbrella-chorus dispatch for a three-year headphone resident."""
 
-import os
-import sys
 from pathlib import Path
 
-ON_REPEAT = (
-    '"Mr. Brightside" by The Killers \u2014 3:42 of jealousy I have '
-    'replayed since 2019, and I still restart it for the drum fill '
-    'before "coming out of my cage" like it owes me money.'
+RAINY_COMMUTE_ANTHEM = (
+    "'Africa' by Toto has lived in my headphones for three years: "
+    "I loop it on every rainy commute, sing the chorus to my umbrella, "
+    "and never skip \u2014 the rains must be blessed on schedule."
 )
-MAX_LENGTH = 200
+MAX_CHARS = 200
 
 
-def cue_check(track_line):
-    if len(track_line) > MAX_LENGTH:
-        raise ValueError("line runs past the limit")
-    if "The Killers" not in track_line or "2019" not in track_line:
-        raise ValueError("artist and replay history must be credited")
-    assert len(track_line) <= MAX_LENGTH, "line runs past the limit"
-    assert "Brightside" in track_line, "the track title went missing"
-    assert "drum fill" in track_line, "the restart moment went missing"
-    assert "\n" not in track_line, "keep it on one line"
-    return track_line
+def inspect_the_loop(candidate: str) -> list[str]:
+    """Return every reason the commute anthem is not ready to ship."""
+    complaints: list[str] = []
+    if not 1 <= len(candidate) <= MAX_CHARS:
+        complaints.append(f"length {len(candidate)} outside 1-{MAX_CHARS}")
+    if "\n" in candidate or "\r" in candidate:
+        complaints.append("entry must stay on one line")
+    if "'Africa' by Toto" not in candidate:
+        complaints.append("the Toto title card went missing")
+    if "umbrella" not in candidate:
+        complaints.append("nobody is singing to the umbrella anymore")
+    if "three years" not in candidate or "rainy commute" not in candidate:
+        complaints.append("the three-year rainy-commute streak must stay explicit")
+    return complaints
 
 
-def playlist_target():
-    chosen = sys.argv[1] if len(sys.argv) > 1 else None
-    return Path(chosen or os.environ.get("ENTRY_OUTPUT") or "/output/entry.txt")
+def choose_drop_zone() -> Path:
+    primary = Path("/output")
+    try:
+        primary.mkdir(parents=True, exist_ok=True)
+        probe = primary / ".write-probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return primary
+    except OSError:
+        fallback = Path(__file__).resolve().parent / "output"
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback
 
 
-def press_play():
-    line = cue_check(ON_REPEAT)
-    target = playlist_target()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(line.encode("utf-8"))
+def main() -> None:
+    problems = inspect_the_loop(RAINY_COMMUTE_ANTHEM)
+    if problems:
+        raise SystemExit("Entry rejected: " + "; ".join(problems))
+    destination = choose_drop_zone() / "entry.txt"
+    destination.write_text(RAINY_COMMUTE_ANTHEM + "\n", encoding="utf-8")
+    print(f"Wrote {len(RAINY_COMMUTE_ANTHEM)} characters to {destination}")
+    print(RAINY_COMMUTE_ANTHEM)
 
 
 if __name__ == "__main__":
-    press_play()
+    main()
